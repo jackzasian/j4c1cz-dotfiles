@@ -174,6 +174,44 @@ Both are covered by the omarchy engine from the SAME generated theme:
   needed, and do NOT also enable the pywal-snippet route: one mechanism, not
   two.)
 
+## Theme packs
+
+Third-party Omarchy anime theme packs feed the picker and
+`omarchy-theme-list`; they are installed into
+`~/.config/omarchy/themes/` and are intentionally NOT committed here
+(keeps the repo lean — wallpapers + licences stay ours). Sources:
+
+| Pack | Themes | Repo |
+|---|---|---|
+| Kagerou (影-*) | 7 | `qaxxorovxd/omarchy-themes` |
+| Anime IPs (Frieren, CSM, JJK, HSR…) | 11 | `jasper-nan/omarchy-anime-themes` |
+| jakesidequests | 132 | `xJaike/jakesidequests-omarchy-themes` (292MB — flaky on some networks) |
+| singles (waifu, clawmarchy, 01, konbini, dandadan, berserk-1997, shinsekai, japan-night, your-name, naruto, primrose) | 1 each | see `bin/wallkit-install-themes.sh` |
+
+One-shot install (fetches, unpacks, copies every dir with a
+`colors.toml`):
+
+```sh
+wallkit-install-themes.sh
+```
+
+Then `omarchy-theme-list` / the SUPER+ALT+W picker see them, and any
+theme switch flows through the usual pywal → apps retheme pipeline.
+
+### NSFW wallpapers
+
+`wallkit-search <query> --nsfw --count N` uses the wallhaven API with
+purity 111. NSFW results need a FREE API key:
+
+1. wallhaven.cc → settings → account → generate API key;
+2. put it in `~/.config/wallkit/wallhaven.key` (gitignored) or
+   `export WALLHAVEN_API_KEY=...`;
+3. `wallkit-search "kagerou" --nsfw --count 20`.
+
+Keyless, only `sketchy` (purity 010) results come back and booru sites
+(konachan/danbooru) are Cloudflare-walled from most hosts — the key is
+the only reliable route.
+
 ## Troubleshooting
 
 **Every wallpaper gets the contagion transition (no character outline)**
