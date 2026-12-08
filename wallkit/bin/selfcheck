@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# wallkit-selfcheck — doctor report for the wallkit install. Read-only.
+set -u
+ok=0; warn=0; fail=0
+say() { printf '%-9s %s\n' "$1" "$2"; }
+chk()  { say OK     "$1"; ok=$((ok+1)); }
+miss() { say MISSING "$1"; warn=$((warn+1)); }
+crit() { say CRITICAL "$1"; fail=$((fail+1)); }
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+for b in wallkit-set wallkit-palette wallkit-cutout wallkit-search wallkit-list wallkit-setup-wallfx.sh wallfx wall-thumbs.sh wallkit-awwwd-start.sh; do
+    have "$b" && chk "bin/$b" || crit "bin/$b not on PATH (~/.local/bin installed?)"
+done
+
+have awww && chk "awww daemon" || miss "awww (nixarchy-pkg-add awww; nixarchy-apply)"
+have wal  && chk "pywal16 (wal)" || crit "wal missing — wallkit-set cannot make palettes"
+have quickshell && chk "quickshell" || crit "quickshell missing"
+[ -d "$HOME/.config/quickshell/wallfx" ] && chk "wallfx shell installed" || crit "~/.config/quickshell/wallfx missing (run install.sh)"
+[ -f "$HOME/.cache/wal/colors.json" ] && chk "pywal palette present" || miss "no palette yet — run wallkit-set <image>"
+[ -d "$HOME/.local/share/wallfx/venv" ] && chk "wallfx venv (BiRefNet)" || miss "wallfx venv — run wallkit-setup-wallfx.sh (~1 GB)"
+[ -f "$HOME/.local/share/vicinae/themes/wallkit.toml" ] && chk "vicinae wallkit theme" || miss "vicinae theme not generated yet"
+[ -d "$HOME/.config/omarchy/themes/wallkit" ] && chk "omarchy wallkit theme dir" || miss "omarchy theme not generated yet"
+have omarchy-theme-set && chk "omarchy theme engine" || crit "omarchy-theme-set missing"
+[ -f "$HOME/.config/hypr/wallkit.lua" ] && chk "hyprland integration" || miss "hypr/wallkit.lua not installed"
+grep -qs 'hypr.wallkit' "$HOME/.config/hypr/hyprland.lua" && chk "hyprland.lua require" || miss 'add require("hypr.wallkit") to ~/.config/hypr/hyprland.lua'
+
+have curl || true
+n=$(find "$HOME/Pictures/wallpapers" -type f \( -iname '*.jpg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null | wc -l)
+say INFO "wallpapers on disk: $n"
+
+echo "───"
+echo "$ok ok, $warn optional missing, $fail critical"
+exit $([ "$fail" -eq 0 ] && echo 0 || echo 1)

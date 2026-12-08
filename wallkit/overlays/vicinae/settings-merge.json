@@ -1,0 +1,12 @@
+{
+  "_wallkit_comment": "Partial vicinae settings.json. install.sh deep-merges every key except _wallkit_comment into ~/.config/vicinae/settings.json (JSONC-safe: the live file carries // comments and an imports array, both preserved). Idempotent: re-running converges to this state. NOTES: (1) theme.dark.name 'wallkit' is the id of ~/.local/share/vicinae/themes/wallkit.toml, generated per-wallpaper by wallkit-set — vicinae themes live in ~/.local/share, NOT ~/.config/vicinae. (2) launcher_window.opacity MUST be < 1 for blur to be visible. (3) material 'blur' is client-side (ext-background-effect protocol); if it does not render, the compositor layerrule in hypr/wallkit.lua covers it. (4) rounding 12 supersedes the deprecated client_side_decorations.rounding. (5) keys already set on this machine that this merge deliberately does not touch: compact_mode.enabled, size, layer_shell, providers.*, imports[], escape_key_behavior, font, telemetry.",
+  "theme": {
+    "dark": { "name": "wallkit", "icon_theme": "auto" }
+  },
+  "launcher_window": {
+    "opacity": 0.92,
+    "material": "blur",
+    "rounding": 12,
+    "client_side_decorations": { "enabled": true, "border_width": 1, "shadow_size": 12 }
+  }
+}

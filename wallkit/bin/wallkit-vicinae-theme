@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""wallkit-vicinae-theme — pywal colors.json -> vicinae 0.30 wallkit.toml.
+
+Why not a pywal template: pywal's template engine treats every {token} as a
+colour placeholder, so TOML inline tables ({ key = ... }) and even braces in
+comments cannot be expressed. This script generates the theme directly from
+~/.cache/wal/colors.json instead — full vicinae syntax available.
+
+Only plain-string keys are set (object-valued keys like selection.background
+are skipped or flattened); everything else falls back up the inheritance chain
+to vicinae-dark. Writes atomically to
+~/.local/share/vicinae/themes/wallkit.toml (the dir vicinae hot-watches).
+
+usage: wallkit-vicinae-theme [--from colors.json] [--out wallkit.toml]
+"""
+import colorsys
+import json
+import os
+import sys
+
+DEFAULT_FROM = os.path.expanduser("~/.cache/wal/colors.json")
+DEFAULT_OUT = os.path.expanduser("~/.local/share/vicinae/themes/wallkit.toml")
+
+
+def mix(hex_a: str, hex_b: str, t: float) -> str:
+    a = tuple(int(hex_a.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+    b = tuple(int(hex_b.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4))
+    m = tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+    return "#{:02x}{:02x}{:02x}".format(*m)
+
+
+def accent_from(colors: dict) -> str:
+    """Same rule as wallkit-palette: highest-chroma slot of color1..color6 wins."""
+    best, best_c = colors.get("color4", "#7aa2f7"), -1.0
+    for key in ("color1", "color2", "color3", "color4", "color5", "color6"):
+        hx = colors.get(key)
+        if not hx:
+            continue
+        r, g, b = (int(hx.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        h, l, s = colorsys.rgb_to_hls(r, g, b)
+        chroma = s * (1 - abs(2 * l - 1))
+        if chroma > best_c:
+            best, best_c = hx, chroma
+    return best
+
+
+def main() -> None:
+    src = DEFAULT_FROM
+    out = DEFAULT_OUT
+    args = sys.argv[1:]
+    if "--from" in args:
+        src = args[args.index("--from") + 1]
+    if "--out" in args:
+        out = args[args.index("--out") + 1]
+
+    with open(src, encoding="utf-8") as f:
+        wal = json.load(f)
+    special, colors = wal["special"], wal["colors"]
+    bg, fg = special["background"], special["foreground"]
+    c = {k: colors.get(k, "#666666") for k in
+         [f"color{i}" for i in range(16)]}
+    accent = accent_from({k: colors[k] for k in colors if k.startswith("color")})
+
+    sec_bg = mix(bg, "#000000", 0.18)
+    sel_bg = mix(bg, fg, 0.20)
+
+    theme = f'''# wallkit dynamic theme for vicinae — generated from pywal. Do not edit.
+# Source: {src}
+[meta]
+name = "Wallkit"
+description = "pywal palette from the current wallpaper"
+variant = "dark"
+inherits = "vicinae-dark"
+
+[colors.core]
+accent = "{accent}"
+accent_foreground = "{bg}"
+background = "{bg}"
+foreground = "{fg}"
+secondary_background = "{sec_bg}"
+border = "{c['color8']}"
+
+[colors.main_window]
+border = "{c['color8']}"
+
+[colors.settings_window]
+border = "{c['color8']}"
+
+[colors.accents]
+blue = "{c['color4']}"
+green = "{c['color2']}"
+magenta = "{c['color5']}"
+orange = "{c['color3']}"
+red = "{c['color1']}"
+yellow = "{c['color3']}"
+cyan = "{c['color6']}"
+purple = "{c['color5']}"
+
+[colors.text]
+default = "colors.core.foreground"
+muted = "{c['color8']}"
+danger = "{c['color1']}"
+success = "{c['color2']}"
+placeholder = "{c['color8']}"
+
+[colors.input]
+border = "{c['color8']}"
+border_focus = "{accent}"
+border_error = "{c['color1']}"
+
+[colors.list.item.hover]
+foreground = "{fg}"
+
+[colors.list.item.selection]
+background = "{sel_bg}"
+foreground = "{fg}"
+
+[colors.scrollbars]
+background = "{c['color8']}"
+
+[colors.loading]
+bar = "{accent}"
+spinner = "{fg}"
+'''
+
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    tmp = out + ".wallkit.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(theme)
+    os.replace(tmp, out)
+    print(out)
+
+
+if __name__ == "__main__":
+    main()

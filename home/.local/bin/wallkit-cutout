@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""wallkit-cutout — the character cutout fastfetch shows next to the fetch.
+
+After a wallpaper with a clear character is set, composites the wallpaper with
+the BiRefNet mask wallfx already computed (~/.cache/wallfx/perfil/<key>-mascara.png)
+and writes ~/.cache/wallfx/current-cutout.png. fastfetch's kitty logo points at
+that path (see overlays/fastfetch/config.jsonc).
+
+The cache key and the mask naming are wallfx's own (bin/wallfx, GPL-3.0):
+sha1(realpath|size|mtime)[:16]. Reusing the mask means ZERO extra inference —
+the ~3 s GPU / ~10 s CPU cut-out is paid once per wallpaper by `wallfx elige`
+or `wallfx warm`, never here.
+
+Runs in the wallfx venv (PIL) when present, exactly like wallfx re-execs
+itself; without the venv it exits 0 quietly and fastfetch keeps whatever
+cutout is there (or the caller falls back to the distro logo).
+
+Usage: wallkit-cutout IMG
+       wallkit-cutout --clear      (remove the current cutout)
+"""
+
+import hashlib
+import os
+import sys
+
+HOME = os.path.expanduser("~")
+CACHE = os.path.join(HOME, ".cache", "wallfx")
+VENV_PY = os.path.join(HOME, ".local", "share", "wallfx", "venv", "bin", "python")
+CUTOUT = os.path.join(CACHE, "current-cutout.png")
+
+
+def _key(img):
+    st = os.stat(img)
+    return hashlib.sha1(
+        f"{os.path.realpath(img)}|{st.st_size}|{int(st.st_mtime)}".encode()
+    ).hexdigest()[:16]
+
+
+def _reexec_in_venv():
+    if sys.executable != VENV_PY and os.path.exists(VENV_PY):
+        os.execv(VENV_PY, [VENV_PY, os.path.abspath(__file__), *sys.argv[1:]])
+
+
+def clear():
+    for path in (CUTOUT, CUTOUT + ".tmp"):
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+
+
+def cutout(img):
+    from PIL import Image
+
+    base = os.path.join(CACHE, "perfil", _key(img))
+    mask_path = base + "-mascara.png"
+    meta_path = base + ".json"
+    if not (os.path.exists(mask_path) and os.path.exists(meta_path)):
+        return 1  # never inferred (contagion wallpapers) — keep the old cutout
+    import json
+    with open(meta_path, encoding="utf-8") as f:
+        if not json.load(f).get("ok"):
+            return 1
+
+    im = Image.open(img).convert("RGBA")
+    mask = Image.open(mask_path).convert("L")
+    # The mask was computed on a FIELD_MAX-capped copy; match its geometry.
+    if mask.size != im.size:
+        im = im.resize(mask.size, Image.LANCZOS)
+    cut = im.copy()
+    cut.putalpha(mask)
+    # Trim to the subject's bounding box so the fetch logo is a portrait,
+    # not a letterboxed wallpaper.
+    bbox = mask.getbbox()
+    if bbox:
+        cut = cut.crop(bbox)
+    long_side = 1024
+    scale = min(1.0, long_side / max(cut.size))
+    if scale < 1.0:
+        cut = cut.resize((round(cut.width * scale), round(cut.height * scale)),
+                         Image.LANCZOS)
+    # Atomic: fastfetch reads per-invocation, but a half-written PNG would
+    # render as an error box for that one run.
+    tmp = CUTOUT + ".tmp"
+    cut.save(tmp, format="PNG")  # .tmp extension hides the format from PIL
+    os.replace(tmp, CUTOUT)
+    return 0
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    if argv[0] == "--clear":
+        clear()
+        return 0
+    img = os.path.realpath(argv[0])
+    if not os.path.isfile(img):
+        return 1
+    _reexec_in_venv()
+    try:
+        return cutout(img)
+    except Exception as exc:  # noqa: BLE001 — a fetch logo must never break a wallpaper change
+        print(f"wallkit-cutout: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

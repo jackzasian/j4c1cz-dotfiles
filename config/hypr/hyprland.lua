@@ -26,9 +26,11 @@ require("hypr.monitors")     -- monitors + workspace->monitor map
 require("hypr.input")        -- keyboard, touchpad, native gestures
 require("hypr.bindings")     -- 52 bindings
 require("hypr.looknfeel")    -- rounding, groupbar, workspace animation, cursor
+require("hypr.webapps")     -- Zen web app windows (must load after looknfeel)
 require("hypr.autostart")    -- login app layout, hyprpm, dock lights
 require("hypr.plugins")      -- dynamic-cursors, Hyprspace, hyprgrass (inert)
 require("hypr.envs-local")   -- fcitx5 IM modules, XREAL
+require("hypr.wallkit")      -- wallkit: awww daemon, wallpaper transition shell, picker (SUPER+ALT+W)
 
 -- Toggle config flags dynamically. Replaces
 --   source = ~/.local/state/omarchy/toggles/hypr/*.conf
@@ -39,6 +41,25 @@ require("hypr.envs-local")   -- fcitx5 IM modules, XREAL
 -- reimplementing it.
 require("default.hypr.toggles")
 
+-- Full-opacity overrides for apps whose default opacity is unwanted.
+-- Loaded after the toggles so no earlier rule can win.
+require("hypr.apps-opacity")
+
 -- The theme's hyprland.conf (`source = ~/.config/omarchy/current/theme/hyprland.conf`)
 -- is no longer sourced by hand — Quattro's theming handles it, and the current
 -- path moved to ~/.local/state/omarchy/current. See docs/theming.md.
+
+-- ── hyprmoncfg generated monitor layout (MUST stay last) ─────────────────────
+-- hyprmoncfgd writes the active profile's monitor config to this file; the
+-- target is set by HYPRMONCFG_MONITORS_CONF in
+-- ~/.config/systemd/user/hyprmoncfgd.service.d/monitors-conf.conf, because its
+-- default target (~/.config/hypr/monitors.lua) is hand-maintained here and the
+-- daemon rightly refuses to overwrite it.
+--
+-- `hyprmoncfg doctor` requires this to load LAST and matches the line below
+-- literally — do not reformat or guard it, or the daemon will append its own
+-- duplicate. Safety comes from the file always existing (see its stub header)
+-- rather than from a guard. monitors.lua stays as the fallback layout.
+
+-- Added by hyprmoncfg: its generated monitor rules load last, so nothing before this can override the applied layout.
+do local path = os.getenv("HOME") .. "/.config/hypr/hyprmoncfg-monitors.lua"; local file = io.open(path, "r"); if file then file:close(); dofile(path) end end

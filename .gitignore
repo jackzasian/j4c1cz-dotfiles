@@ -40,3 +40,9 @@ config/omarchy/plymouth/logo-raw.png
 
 # Large theme caches / generated
 config/omarchy/current/next-theme-gen/
+
+# wallkit: temporary test symlinks into /nix/store (removed once
+# `nixarchy-apply` puts awww/pywal16 on the system PATH)
+home/.local/bin/awww
+home/.local/bin/awww-daemon
+home/.local/bin/wal

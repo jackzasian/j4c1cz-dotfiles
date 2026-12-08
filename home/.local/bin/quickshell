@@ -1,0 +1,9 @@
+#!/bin/sh
+# On NixOS the bar runs outside the login shell that normally exports TZDIR.
+if [ -x /run/current-system/sw/bin/quickshell ]; then
+  if [ "${1-}" = -n ] && [ "${2-}" = -p ] && [ "${3-}" = "${OMARCHY_PATH:-/usr/share/omarchy}/shell" ]; then
+    export TZ=Asia/Shanghai TZDIR=/etc/zoneinfo
+  fi
+  exec /run/current-system/sw/bin/quickshell "$@"
+fi
+exec /usr/bin/quickshell "$@"

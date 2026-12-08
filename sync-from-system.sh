@@ -6,6 +6,7 @@ CONFIG_DIRS=(
   hypr omarchy fastfetch alacritty foot ghostty kitty
   btop lazygit uwsm environment.d git fontconfig
   fcitx5 mise starship.toml systemd/user
+  quickshell/wallfx wal wallfx   # wallkit: transition shell, pywal templates, wallfx blacklist
 )
 # waybar, walker, mako, swayosd retired by the Quattro migration (2026-08-15) —
 # no live ~/.config source anymore, see legacy-omarchy3/README.md.
@@ -33,13 +34,30 @@ done
 mkdir -p "${ROOT}/home/.local/bin"
 SECRET_PATTERN='password|token|api[_-]?key|secret|BEGIN (RSA|OPENSSH) PRIVATE KEY'
 BIN_SRC="${HOME}/.local/bin/"
+# The pattern is deliberately broad, so it also matches plenty of innocent code:
+# run0's --no-ask-password flag, sshd's PasswordAuthentication key, a grep for
+# the word "token". Those files were being dropped from the mirror silently --
+# security-scan and omarchy-debloat both went missing this way. Files reviewed
+# by hand and confirmed secret-free are listed in .sync-allowlist.
+ALLOWLIST="${ROOT}/.sync-allowlist"
+is_allowlisted() {
+  [[ -f "$ALLOWLIST" ]] || return 1
+  grep -vE '^[[:space:]]*(#|$)' "$ALLOWLIST" | grep -qxF "$1"
+}
 FLAGGED="$(grep -rilE "$SECRET_PATTERN" "$BIN_SRC" 2>/dev/null || true)"
 BIN_EXCLUDES=()
 if [[ -n "$FLAGGED" ]]; then
-  echo "WARNING: excluding ${BIN_SRC} files that matched a secret-like pattern (review manually):"
+  excluded=0
   while IFS= read -r f; do
-    echo "  - ${f#$BIN_SRC}"
-    BIN_EXCLUDES+=(--exclude="${f#$BIN_SRC}")
+    rel="${f#$BIN_SRC}"
+    is_allowlisted "$rel" && continue
+    if [[ $excluded -eq 0 ]]; then
+      echo "WARNING: excluding ${BIN_SRC} files that matched a secret-like pattern."
+      echo "         Review each; add the safe ones to .sync-allowlist to keep them mirrored:"
+    fi
+    echo "  - $rel"
+    BIN_EXCLUDES+=(--exclude="$rel")
+    excluded=$((excluded + 1))
   done <<<"$FLAGGED"
 fi
 # -a (not -aL): keep symlinks as symlinks — several point at large versioned

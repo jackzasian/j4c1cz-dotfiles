@@ -1,0 +1,13 @@
+# Wallpapers that get contagion even though `wallfx` found a subject in them:
+# what it outlined there is not a character (a bridge, a building, a patch of
+# field), and drawing its outline looks like a mistake.
+#
+# One file name per line, exactly as it is in ~/Pictures/wallpapers.
+# `#` starts a comment. Edit freely — wallfx reads this file on every call.
+#
+# The model finds SOMETHING in almost any picture. When a wallpaper's
+# "outline" transition reads as a mistake, add its name here and it will get
+# the contagion transition instead. Nothing else needs restarting.
+#
+# The bundled Kagerou wallpapers (kagerou-*.jpg) are scenic/character art and
+# mostly outline well; add any that don't.
