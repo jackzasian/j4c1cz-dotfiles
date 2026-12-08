@@ -69,7 +69,7 @@ install_multi() {
         else
             cp -a "$t" "$tgt" && n=$((n + 1))
         fi
-    done < <(find "$dir" -mindepth 1 -maxdepth 3 -type d -name colors.toml -exec dirname {} \;)
+    done < <(find "$dir" -mindepth 1 -maxdepth 3 -type f -name colors.toml -exec dirname {} \;)
     echo "wallkit: $name -> $n new theme(s)"
 }
 
