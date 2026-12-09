@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# wallkit-theme-prune — batch-remove user-installed omarchy themes.
+#
+# Usage:
+#   wallkit-theme-prune                      # list user themes + counts
+#   wallkit-theme-prune --only PATTERN...    # delete themes matching any pattern (dry run)
+#   wallkit-theme-prune --keep PATTERN...    # delete themes matching NO pattern (dry run)
+#   wallkit-theme-prune --yes ...            # actually delete
+#
+# Patterns are case-insensitive extended regexes matched against the theme
+# directory slug (e.g. 'akira-midnight'). Stock omarchy themes (symlinks) are
+# never touched, and the active theme is always protected.
+
+set -euo pipefail
+
+MODE="list"
+APPLY=0
+PATTERNS=()
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --only) MODE="only"; shift; PATTERNS=("$@"); break ;;
+    --keep) MODE="keep"; shift; PATTERNS=("$@"); break ;;
+    --yes) APPLY=1; shift ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    *) echo "Unknown arg: $1" >&2; exit 1 ;;
+  esac
+done
+
+THEMES_DIR="$HOME/.config/omarchy/themes"
+
+# User themes = real directories (stock omarchy themes are symlinks)
+mapfile -t USER_THEMES < <(find "$THEMES_DIR" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort)
+
+if [[ ${#USER_THEMES[@]} -eq 0 ]]; then
+  echo "No user themes installed."
+  exit 0
+fi
+
+# Active theme slug: omarchy theme current -> "A2 Desert Memory" -> "a2-desert-memory"
+current_slug() {
+  local name
+  name=$(omarchy theme current 2>/dev/null || true)
+  printf '%s' "$name" | tr '[:upper:]' '[:lower:]' | sed 's/[ _]/-/g'
+}
+
+CURRENT=$(current_slug)
+
+# Resolve target list
+TARGETS=()
+for t in "${USER_THEMES[@]}"; do
+  [[ "$t" == "$CURRENT" ]] && continue   # never remove the active theme
+  match=0
+  for p in "${PATTERNS[@]}"; do
+    if [[ "$t" =~ ($p) ]]; then match=1; break; fi
+  done
+  if [[ "$MODE" == "list" ]]; then
+    echo "$t"
+  elif [[ "$MODE" == "only" && $match -eq 1 ]]; then
+    TARGETS+=("$t")
+  elif [[ "$MODE" == "keep" && $match -eq 0 ]]; then
+    TARGETS+=("$t")
+  fi
+done
+
+if [[ "$MODE" == "list" ]]; then
+  echo
+  echo "user themes: ${#USER_THEMES[@]}  (active: $CURRENT, protected)"
+  echo "usage: wallkit-theme-prune --keep 'pat' [--yes] | --only 'pat' [--yes]"
+  exit 0
+fi
+
+if [[ ${#TARGETS[@]} -eq 0 ]]; then
+  echo "Nothing matched. 0 themes would be removed."
+  exit 0
+fi
+
+echo "Would remove ${#TARGETS[@]} theme(s):"
+printf '  %s\n' "${TARGETS[@]}"
+echo
+
+if [[ $APPLY -ne 1 ]]; then
+  echo "Dry run. Re-run with --yes to delete."
+  exit 0
+fi
+
+removed=0
+for t in "${TARGETS[@]}"; do
+  rm -rf "$THEMES_DIR/$t"
+  removed=$((removed + 1))
+done
+echo "Removed $removed theme(s). Active theme '$CURRENT' untouched."
+omarchy-notification-send "Themes pruned" "$removed removed, ${#USER_THEMES[@]}→$(( ${#USER_THEMES[@]} - removed ))" 2>/dev/null || true
