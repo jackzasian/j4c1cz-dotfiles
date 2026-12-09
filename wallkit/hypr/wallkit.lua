@@ -43,6 +43,9 @@ end)
 -- SUPER+ALT+W — free on this machine as of the wallkit integration.
 hl.bind("SUPER + ALT + W", hl.dsp.global("quickshell:wallpaper"))
 
+-- Cycle to the next theme (full wallkit retheme pipeline runs per switch).
+hl.bind("SUPER + ALT + T", "/home/jackz/.local/bin/wallkit-theme-next")
+
 -- ─── layer rules ─────────────────────────────────────────────────────────────
 -- wallpaper: it covers the whole screen, so sliding it would show the edge it
 -- comes in through. Its stage already fades by itself.

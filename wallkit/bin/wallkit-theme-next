@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# wallkit-theme-next — cycle to the next theme in omarchy-theme-list.
+# Bound to SUPER+ALT+T. Goes through omarchy-theme-set so the full wallkit
+# retheme pipeline (pywal16 → kitty/zen/obsidian/vicinae/fastfetch) runs.
+set -euo pipefail
+
+mapfile -t themes < <(omarchy-theme-list)
+(( ${#themes[@]} > 1 )) || exit 0
+
+current="$(omarchy-theme-current 2>/dev/null || true)"
+next=""
+for i in "${!themes[@]}"; do
+    if [[ "${themes[i]}" == "$current" ]]; then
+        next="${themes[$(( (i + 1) % ${#themes[@]} ))]}"
+        break
+    fi
+done
+[[ -n $next ]] && next="${themes[0]}"
+
+exec omarchy-theme-set "$next"
