@@ -44,7 +44,7 @@ end)
 hl.bind("SUPER + ALT + W", hl.dsp.global("quickshell:wallpaper"))
 
 -- Cycle to the next theme (full wallkit retheme pipeline runs per switch).
-hl.bind("SUPER + ALT + T", "/home/jackz/.local/bin/wallkit-theme-next")
+hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd("/home/jackz/.local/bin/wallkit-theme-next"))
 
 -- ─── layer rules ─────────────────────────────────────────────────────────────
 -- wallpaper: it covers the whole screen, so sliding it would show the edge it
