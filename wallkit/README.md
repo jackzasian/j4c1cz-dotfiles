@@ -105,6 +105,8 @@ after copying `wallkit/hypr/wallkit.lua` to `~/.config/hypr/wallkit.lua`.
 | Keys | Action | Where |
 |---|---|---|
 | `SUPER + ALT + W` | wallpaper picker (`global, quickshell:wallpaper`) | `hypr/wallkit.lua` |
+| `SUPER + ALT + T` | cycle to the next theme (`wallkit-theme-next` → full retheme pipeline) | `hypr/wallkit.lua` |
+| `SUPER + ALT + R` | remove a theme (pick + confirm menu, `omarchy-theme-remove`) | `hypr/wallkit.lua` |
 | inside the picker | ←/→ navigate · Enter apply · Esc close · wheel scroll | `WallpaperPicker.qml` |
 
 `SUPER + ALT + W` because `SUPER + SHIFT + W` is already WeChat's on this
@@ -112,6 +114,12 @@ machine (`hypr/bindings.lua` gave it that deliberately; Omawrite lives on
 `SUPER+SHIFT+CTRL+W`). The dispatcher name `quickshell:wallpaper` is fixed by
 quickshell's `GlobalShortcut { name: "wallpaper" }` — only the key combo is
 ours to choose.
+
+NOTE: this build's Hyprland does NOT re-execute the Lua config on
+`hyprctl reload` (verified 2026-12-09 — new binds silently don't register
+and removed binds stay live until a full restart). New/changed binds need a
+full Hyprland restart or re-login to take effect; `hl.bind` commands must be
+dispatchers (`hl.dsp.exec_cmd(...)`), not raw strings.
 
 ## kitty: what wallkit does NOT touch, and why
 

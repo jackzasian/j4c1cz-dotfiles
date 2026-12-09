@@ -46,6 +46,11 @@ hl.bind("SUPER + ALT + W", hl.dsp.global("quickshell:wallpaper"))
 -- Cycle to the next theme (full wallkit retheme pipeline runs per switch).
 hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd("/home/jackz/.local/bin/wallkit-theme-next"))
 
+-- Remove a theme: pick from installed user themes, confirm, gone.
+-- (Independent of the theme-manager plugin's Delete key, which no-ops when the
+-- search box has focus or the active/stock theme is highlighted.)
+hl.bind("SUPER + ALT + R", hl.dsp.exec_cmd("omarchy-theme-remove"))
+
 -- ─── layer rules ─────────────────────────────────────────────────────────────
 -- wallpaper: it covers the whole screen, so sliding it would show the edge it
 -- comes in through. Its stage already fades by itself.
