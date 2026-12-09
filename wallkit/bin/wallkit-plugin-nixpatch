@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# wallkit-plugin-nixpatch — re-apply Nixarchy PATH fixes to the
+# omarchy theme-manager plugin (io.github.mtolhuys.theme-manager).
+#
+# The plugin spawns helpers in a closed environment with PATH=/usr/bin and
+# hardcodes /usr/bin/<tool>. On stock Omarchy that works; on Nixarchy
+# /usr/bin is envfs-backed with only `env`, so every helper dies with
+# "realpath: command not found" (wallpaper apply), or silently fails
+# (theme set via setsid, gsettings, xdg-open, magick).
+#
+# Re-run after every `omarchy plugin update io.github.mtolhuys.theme-manager`.
+set -euo pipefail
+
+P="$HOME/.config/omarchy/plugins/io.github.mtolhuys.theme-manager"
+[ -d "$P" ] || { echo "plugin not installed: $P"; exit 1; }
+
+SYS=/run/current-system/sw/bin
+
+# 1. Closed-environment base PATH (omakit/Run.qml)
+sed -i "s|PATH: \"/usr/bin\",|PATH: \"$SYS:/run/wrappers/bin:/usr/bin\",|" \
+  "$P"/omakit/Run.qml 2>/dev/null || true
+
+# 2. omarchyEnvironment PATH (v*/ImagePicker.qml — any version dir)
+for q in "$P"/v*/ImagePicker.qml; do
+  [ -f "$q" ] || continue
+  sed -i "s|{ PATH: \"/usr/bin:\" + omarchyBin }|{ PATH: \"$SYS:/run/wrappers/bin:/usr/bin:\" + omarchyBin }|" "$q"
+  sed -i "s|\"/usr/bin/gsettings\"|\"$SYS/gsettings\"|g; s|\"/usr/bin/setsid\"|\"$SYS/setsid\"|g; s|\"/usr/bin/xdg-open\"|\"$SYS/xdg-open\"|g" "$q"
+done
+
+# 3. magick for wallpaper palette thumbnails (v*/WallpaperPalette.qml)
+for q in "$P"/v*/WallpaperPalette.qml; do
+  [ -f "$q" ] || continue
+  sed -i "s|\"/usr/bin/magick\"|\"$SYS/magick\"|g" "$q"
+done
+
+echo "Patched:"
+grep -rn "current-system/sw/bin" "$P" | sed 's/^/  /'
